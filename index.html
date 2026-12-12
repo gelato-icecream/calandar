@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a73e8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>FamilyCal — Shared Calendar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -62,16 +65,23 @@
 
     html, body {
       height: 100%;
+      height: 100dvh;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
     }
 
     button, input, select, textarea {
       font-family: inherit;
       color: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
     }
 
     /* Header */
@@ -353,6 +363,7 @@
     .app-body {
       display: flex;
       height: calc(100vh - var(--header-h));
+      height: calc(100dvh - var(--header-h));
       overflow: hidden;
       position: relative;
     }
@@ -1365,25 +1376,473 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Mobile UI Elements (hidden on desktop) */
+    .mobile-only {
+      display: none;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      top: var(--header-h);
+      background: rgba(0, 0, 0, 0.42);
+      z-index: 35;
+      backdrop-filter: blur(1px);
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    .mobile-search-bar {
+      display: none;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      gap: 8px;
+      align-items: center;
+      position: relative;
+      z-index: 25;
+    }
+
+    .mobile-search-bar.open {
+      display: flex;
+    }
+
+    .mobile-search-bar input {
+      flex: 1;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 19px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .mobile-search-bar input:focus {
+      border-color: var(--primary);
+      background: var(--bg);
+    }
+
+    .mobile-fab {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(26, 115, 232, 0.4), 0 2px 6px rgba(0, 0, 0, 0.2);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 28;
+      transition: transform 0.14s, background 0.14s;
+    }
+
+    [data-theme="dark"] .mobile-fab {
+      color: #131314;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .mobile-fab:active {
+      transform: scale(0.94);
+    }
+
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(58px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 29;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+    }
+
+    .bnav-btn {
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .bnav-btn.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .bnav-dot {
+      position: absolute;
+      top: 8px;
+      right: calc(50% - 14px);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      border: 1.5px solid var(--surface);
+    }
+
+    .bnav-dot.connected {
+      background: var(--success);
+    }
+
+    .bnav-dot.connecting {
+      background: var(--warning);
+    }
+
+    /* Mobile Month Dots & Selected Day Agenda Panel */
+    .cell-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+      padding: 0 2px;
+    }
+
+    .cell-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cell-dot-more {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .month-cell.selected-day {
+      background: var(--primary-soft);
+    }
+
+    .month-cell.selected-day .cell-date-num:not(.today) {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .mobile-day-agenda {
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      flex: 1;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .mobile-day-agenda-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+
+    .mobile-day-agenda-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .mobile-day-agenda-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mobile-agenda-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      cursor: pointer;
+    }
+
+    .mobile-agenda-card:active {
+      background: var(--bg-hover);
+    }
+
+    .mobile-agenda-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px 12px;
+    }
+
     /* Responsive */
     @media (max-width: 860px) {
       .search-box { display: none; }
       .brand-title { display: none; }
       .current-title { font-size: 16px; }
       .sidebar {
-        position: absolute;
-        top: 0;
+        position: fixed;
+        top: var(--header-h);
         bottom: 0;
         left: 0;
         z-index: 40;
+        width: min(290px, 84vw);
         box-shadow: var(--shadow-lg);
       }
       .sidebar.collapsed {
         margin-left: 0;
         transform: translateX(-100%);
+        pointer-events: none;
       }
       .view-btn { padding: 0 8px; font-size: 12px; }
       .link-pill span.link-pill-label { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      :root {
+        --header-h: 56px;
+      }
+
+      .mobile-only {
+        display: inline-flex;
+      }
+
+      .header {
+        padding: 0 8px;
+        gap: 4px;
+      }
+
+      .header-left {
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .header-right {
+        gap: 2px;
+      }
+
+      .brand {
+        display: none;
+      }
+
+      #todayBtn {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 12px;
+        border-radius: 16px;
+      }
+
+      .nav-arrows {
+        margin-left: 0;
+        gap: 0;
+      }
+
+      .nav-arrows .icon-btn {
+        width: 32px;
+        height: 32px;
+      }
+
+      .current-title {
+        font-size: 15.5px;
+        margin-left: 4px;
+      }
+
+      .view-switcher {
+        display: none;
+      }
+
+      #openLinkModalBtn {
+        display: none;
+      }
+
+      .app-body {
+        height: calc(100vh - var(--header-h) - 58px);
+        height: calc(100dvh - var(--header-h) - 58px - env(safe-area-inset-bottom, 0px));
+      }
+
+      .sidebar {
+        padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .sidebar .create-btn {
+        display: none;
+      }
+
+      .mobile-bottom-nav {
+        display: grid;
+      }
+
+      .mobile-fab {
+        display: inline-flex;
+      }
+
+      /* Month view split: compact calendar + selected day agenda */
+      .month-grid-wrap.mobile-split .month-cells {
+        flex: 0 0 auto;
+        grid-template-rows: repeat(6, 46px);
+      }
+
+      .month-cell {
+        padding: 3px 2px;
+        align-items: center;
+      }
+
+      .cell-date-row {
+        margin-bottom: 1px;
+      }
+
+      .cell-date-num {
+        width: 26px;
+        height: 26px;
+        font-size: 12.5px;
+      }
+
+      /* Week view horizontal scroll on phone */
+      .time-view-wrap.week-mobile {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .time-view-wrap.week-mobile .time-header,
+      .time-view-wrap.week-mobile .allday-row,
+      .time-view-wrap.week-mobile .time-scroll {
+        min-width: 620px;
+      }
+
+      .time-header,
+      .allday-row {
+        padding-right: 0;
+      }
+
+      .time-gutter-head,
+      .allday-gutter,
+      .time-gutter {
+        width: 48px;
+      }
+
+      .time-hour-label {
+        font-size: 10px;
+        padding-right: 5px;
+      }
+
+      .time-col-num {
+        width: 32px;
+        height: 32px;
+        font-size: 17px;
+      }
+
+      .time-scroll {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* Agenda view stacked cards on phone */
+      .agenda-wrap {
+        padding: 10px 12px 76px;
+      }
+
+      .agenda-day-group {
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 0;
+      }
+
+      .agenda-date-col {
+        width: auto;
+        align-items: center;
+      }
+
+      .agenda-day-num {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+      }
+
+      .agenda-event-row {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding: 10px 12px;
+      }
+
+      .agenda-time {
+        width: auto;
+        font-size: 12px;
+      }
+
+      /* Bottom-sheet modals on phone */
+      .modal-backdrop {
+        padding: 0;
+        align-items: flex-end;
+      }
+
+      .modal {
+        max-width: 100%;
+        border-radius: 20px 20px 0 0;
+        max-height: 90dvh;
+        border-bottom: none;
+        animation: sheetIn 0.2s ease-out;
+      }
+
+      @keyframes sheetIn {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+      }
+
+      .modal-footer {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      }
+
+      /* Prevent iOS Safari zoom on input focus */
+      .field input[type="text"],
+      .field input[type="date"],
+      .field input[type="time"],
+      .field select,
+      .field textarea {
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .swatch {
+        width: 32px;
+        height: 32px;
+      }
+
+      .toast-container {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        width: calc(100% - 32px);
+        align-items: center;
+      }
     }
   </style>
 </head>
@@ -1428,6 +1887,10 @@
         <span class="link-pill-label" id="headerLinkLabel">Link Code</span>
       </button>
 
+      <button class="icon-btn mobile-only" id="mobileSearchBtn" title="Search events" aria-label="Search events">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+
       <button class="icon-btn" id="themeToggleBtn" title="Toggle dark mode" aria-label="Toggle dark mode">
         <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
@@ -1436,8 +1899,17 @@
     </div>
   </header>
 
+  <!-- Mobile Search Bar -->
+  <div class="mobile-search-bar" id="mobileSearchBar">
+    <input type="text" id="mobileSearchInput" placeholder="Search events, people, places..." />
+    <button class="icon-btn" id="closeMobileSearchBtn" aria-label="Close search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
   <!-- Main Body -->
   <div class="app-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
     <!-- Left Sidebar -->
     <aside class="sidebar" id="sidebar">
       <button class="create-btn" id="createEventBtn">
@@ -1479,6 +1951,36 @@
     <!-- Calendar Workspace -->
     <main class="calendar-main" id="calendarMain"></main>
   </div>
+
+  <!-- Mobile Floating Action Button -->
+  <button class="mobile-fab" id="mobileFab" title="New event" aria-label="New event">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Calendar views">
+    <button class="bnav-btn active" data-view="month">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Month</span>
+    </button>
+    <button class="bnav-btn" data-view="week">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="9" y1="4" x2="9" y2="22"/><line x1="15" y1="4" x2="15" y2="22"/></svg>
+      <span>Week</span>
+    </button>
+    <button class="bnav-btn" data-view="day">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="16" r="2"/></svg>
+      <span>Day</span>
+    </button>
+    <button class="bnav-btn" data-view="agenda">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span>Agenda</span>
+    </button>
+    <button class="bnav-btn" id="mobileLinkTabBtn">
+      <span class="bnav-dot" id="mobileLinkDot"></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span id="mobileLinkTabLabel">Link</span>
+    </button>
+  </nav>
 
   <!-- Create / Edit Event Modal -->
   <div class="modal-backdrop" id="eventModal">
@@ -2121,11 +2623,29 @@
       }
 
       // ============================================================
-      // Rendering
+      // Rendering & Mobile Helpers
       // ============================================================
+      function isMobile() {
+        return window.innerWidth <= 768;
+      }
+
+      function setSidebarOpen(open) {
+        const sb = document.getElementById('sidebar');
+        const bd = document.getElementById('sidebarBackdrop');
+        if (open) {
+          sb.classList.remove('collapsed');
+          if (window.innerWidth <= 860) bd.classList.add('open');
+        } else {
+          sb.classList.add('collapsed');
+          bd.classList.remove('open');
+        }
+      }
+
       function updateSyncUI() {
         const headerDot = document.getElementById('headerStatusDot');
         const headerLabel = document.getElementById('headerLinkLabel');
+        const mobileDot = document.getElementById('mobileLinkDot');
+        const mobileLabel = document.getElementById('mobileLinkTabLabel');
         const modalDot = document.getElementById('modalStatusDot');
         const modalTitle = document.getElementById('modalStatusTitle');
         const modalSub = document.getElementById('modalStatusSub');
@@ -2140,11 +2660,17 @@
 
         headerDot.className = dotClass;
         modalDot.className = dotClass;
+        if (mobileDot) {
+          mobileDot.className = syncStatus === 'connected' ? 'bnav-dot connected'
+            : syncStatus === 'connecting' ? 'bnav-dot connecting'
+            : 'bnav-dot';
+        }
 
         const peerCount = Object.keys(state.peers).length;
 
         if (state.linkCode) {
           headerLabel.textContent = `${state.linkCode}${peerCount ? ` (${peerCount + 1})` : ''}`;
+          if (mobileLabel) mobileLabel.textContent = peerCount ? `Linked (${peerCount + 1})` : 'Linked';
           activePanel.style.display = 'flex';
           setupPanel.style.display = 'none';
           modalCode.textContent = state.linkCode;
@@ -2162,6 +2688,7 @@
           }
         } else {
           headerLabel.textContent = 'Link Code';
+          if (mobileLabel) mobileLabel.textContent = 'Link';
           activePanel.style.display = 'none';
           setupPanel.style.display = 'flex';
           syncNowBtn.style.display = 'none';
@@ -2209,22 +2736,29 @@
         avatar.title = `${state.me.name} — Click to edit profile & link code`;
 
         const titleEl = document.getElementById('currentTitle');
+        const compact = isMobile();
         if (currentView === 'month' || currentView === 'agenda') {
-          titleEl.textContent = `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+          titleEl.textContent = compact
+            ? `${SHORT_MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`
+            : `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
         } else if (currentView === 'day') {
-          titleEl.textContent = `${DAYS[currentDate.getDay()]}, ${MONTHS[currentDate.getMonth()]} ${currentDate.getDate()}, ${currentDate.getFullYear()}`;
+          titleEl.textContent = compact
+            ? `${DAYS[currentDate.getDay()]}, ${SHORT_MONTHS[currentDate.getMonth()]} ${currentDate.getDate()}`
+            : `${DAYS[currentDate.getDay()]}, ${MONTHS[currentDate.getMonth()]} ${currentDate.getDate()}, ${currentDate.getFullYear()}`;
         } else if (currentView === 'week') {
           const ws = startOfWeek(currentDate);
           const we = new Date(ws);
           we.setDate(we.getDate() + 6);
           if (ws.getMonth() === we.getMonth()) {
-            titleEl.textContent = `${MONTHS[ws.getMonth()]} ${ws.getFullYear()}`;
+            titleEl.textContent = compact
+              ? `${SHORT_MONTHS[ws.getMonth()]} ${ws.getFullYear()}`
+              : `${MONTHS[ws.getMonth()]} ${ws.getFullYear()}`;
           } else {
             titleEl.textContent = `${SHORT_MONTHS[ws.getMonth()]} – ${SHORT_MONTHS[we.getMonth()]} ${we.getFullYear()}`;
           }
         }
 
-        document.querySelectorAll('.view-btn').forEach(btn => {
+        document.querySelectorAll('.view-btn, .bnav-btn[data-view]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.view === currentView);
         });
       }
@@ -2264,6 +2798,7 @@
           btn.onclick = () => {
             currentDate = parseDateStr(btn.dataset.date);
             miniCalDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+            if (window.innerWidth <= 860) setSidebarOpen(false);
             renderAll();
           };
         });
@@ -2326,6 +2861,8 @@
         });
 
         const todayStr = toDateStr(new Date());
+        const selectedStr = toDateStr(currentDate);
+        const mobile = isMobile();
         let cellsHtml = '';
         const cur = new Date(start);
         const MAX_PILLS = 3;
@@ -2334,42 +2871,91 @@
           const ds = toDateStr(cur);
           const isOther = cur.getMonth() !== month;
           const isToday = ds === todayStr;
+          const isSelected = mobile && ds === selectedStr;
           const dayEvs = byDate[ds] || [];
-          const visible = dayEvs.slice(0, MAX_PILLS);
-          const extra = dayEvs.length - visible.length;
 
-          const pillsHtml = visible.map((ev, idx) => {
-            const timeLabel = ev.allDay ? '' : formatTime12(ev.start) + ' ';
-            const ownerTag = !ev.isMe ? `<span class="event-owner-tag">${escapeHtml(ev.ownerName.charAt(0).toUpperCase())}</span>` : '';
-            return `<div class="event-pill" style="background:${escapeHtml(ev.color)}" data-ds="${ds}" data-idx="${idx}" title="${escapeHtml(ev.title)} (${escapeHtml(ev.ownerName)})">${ownerTag}<span>${escapeHtml(timeLabel + ev.title)}</span></div>`;
-          }).join('');
-
-          const moreHtml = extra > 0 ? `<div class="more-events" data-more="${ds}">+${extra} more</div>` : '';
+          let bodyHtml = '';
+          if (mobile) {
+            const dots = dayEvs.slice(0, 3).map(ev =>
+              `<span class="cell-dot" style="background:${escapeHtml(ev.color)}"></span>`
+            ).join('');
+            const extra = dayEvs.length > 3 ? `<span class="cell-dot-more">+${dayEvs.length - 3}</span>` : '';
+            bodyHtml = `<div class="cell-dots">${dots}${extra}</div>`;
+          } else {
+            const visible = dayEvs.slice(0, MAX_PILLS);
+            const extra = dayEvs.length - visible.length;
+            const pillsHtml = visible.map((ev, idx) => {
+              const timeLabel = ev.allDay ? '' : formatTime12(ev.start) + ' ';
+              const ownerTag = !ev.isMe ? `<span class="event-owner-tag">${escapeHtml(ev.ownerName.charAt(0).toUpperCase())}</span>` : '';
+              return `<div class="event-pill" style="background:${escapeHtml(ev.color)}" data-ds="${ds}" data-idx="${idx}" title="${escapeHtml(ev.title)} (${escapeHtml(ev.ownerName)})">${ownerTag}<span>${escapeHtml(timeLabel + ev.title)}</span></div>`;
+            }).join('');
+            const moreHtml = extra > 0 ? `<div class="more-events" data-more="${ds}">+${extra} more</div>` : '';
+            bodyHtml = `<div class="cell-events">${pillsHtml}${moreHtml}</div>`;
+          }
 
           cellsHtml += `
-            <div class="month-cell ${isOther ? 'other-month' : ''}" data-cell-date="${ds}">
+            <div class="month-cell ${isOther ? 'other-month' : ''} ${isSelected ? 'selected-day' : ''}" data-cell-date="${ds}">
               <div class="cell-date-row">
                 <span class="cell-date-num ${isToday ? 'today' : ''}">${cur.getDate()}</span>
               </div>
-              <div class="cell-events">${pillsHtml}${moreHtml}</div>
+              ${bodyHtml}
             </div>
           `;
           cur.setDate(cur.getDate() + 1);
         }
 
+        let mobileAgendaHtml = '';
+        const selectedEvents = byDate[selectedStr] || [];
+        if (mobile) {
+          const selDate = parseDateStr(selectedStr);
+          const selLabel = `${DAYS[selDate.getDay()]}, ${MONTHS[selDate.getMonth()]} ${selDate.getDate()}`;
+          const cardsHtml = selectedEvents.length
+            ? selectedEvents.map((ev, idx) => {
+                const timeStr = ev.allDay ? 'All day' : `${formatTime12(ev.start)} – ${formatTime12(ev.end)}`;
+                const subParts = [ev.isMe ? 'You' : ev.ownerName, timeStr];
+                if (ev.location) subParts.push(ev.location);
+                return `
+                  <div class="mobile-agenda-card" style="border-left-color:${escapeHtml(ev.color)}" data-mob-idx="${idx}">
+                    <div class="agenda-info">
+                      <div class="agenda-title">${escapeHtml(ev.title)}</div>
+                      <div class="agenda-sub">${escapeHtml(subParts.join(' • '))}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+            : `<div class="mobile-agenda-empty">No events on this day. Tap <strong>+ Add</strong> to create one.</div>`;
+
+          mobileAgendaHtml = `
+            <div class="mobile-day-agenda">
+              <div class="mobile-day-agenda-head">
+                <span class="mobile-day-agenda-title">${selLabel}</span>
+                <button class="btn" id="mobileDayAddBtn" style="height:28px;font-size:12px;padding:0 10px;">+ Add</button>
+              </div>
+              <div class="mobile-day-agenda-list">${cardsHtml}</div>
+            </div>
+          `;
+        }
+
         container.innerHTML = `
-          <div class="month-grid-wrap">
+          <div class="month-grid-wrap ${mobile ? 'mobile-split' : ''}">
             <div class="month-dow-row">
-              ${DAYS.map(d => `<div class="month-dow">${d}</div>`).join('')}
+              ${DAYS.map(d => `<div class="month-dow">${mobile ? d[0] : d}</div>`).join('')}
             </div>
             <div class="month-cells">${cellsHtml}</div>
+            ${mobileAgendaHtml}
           </div>
         `;
 
         container.querySelectorAll('.month-cell').forEach(cell => {
           cell.onclick = (e) => {
             if (e.target.closest('.event-pill') || e.target.closest('.more-events')) return;
-            openEventModal({ date: cell.dataset.cellDate });
+            if (mobile) {
+              currentDate = parseDateStr(cell.dataset.cellDate);
+              miniCalDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+              renderAll();
+            } else {
+              openEventModal({ date: cell.dataset.cellDate });
+            }
           };
         });
 
@@ -2387,6 +2973,14 @@
             openDayModal(btn.dataset.more, byDate[btn.dataset.more] || []);
           };
         });
+
+        if (mobile) {
+          container.querySelectorAll('.mobile-agenda-card').forEach(card => {
+            card.onclick = () => onEventClick(selectedEvents[Number(card.dataset.mobIdx)]);
+          });
+          const addBtn = document.getElementById('mobileDayAddBtn');
+          if (addBtn) addBtn.onclick = () => openEventModal({ date: selectedStr });
+        }
       }
 
       function renderTimeGridView(container, numDays) {
@@ -2474,7 +3068,7 @@
         }).join('');
 
         container.innerHTML = `
-          <div class="time-view-wrap">
+          <div class="time-view-wrap ${numDays === 7 && isMobile() ? 'week-mobile' : ''}">
             <div class="time-header">
               <div class="time-gutter-head">GMT${-new Date().getTimezoneOffset() / 60 >= 0 ? '+' : ''}${-new Date().getTimezoneOffset() / 60}</div>
               <div class="time-cols-head" style="grid-template-columns:${colsTemplate}">${headHtml}</div>
@@ -2882,8 +3476,11 @@
       // Event Listeners
       // ============================================================
       document.getElementById('toggleSidebarBtn').onclick = () => {
-        document.getElementById('sidebar').classList.toggle('collapsed');
+        const isClosed = document.getElementById('sidebar').classList.contains('collapsed');
+        setSidebarOpen(isClosed);
       };
+
+      document.getElementById('sidebarBackdrop').onclick = () => setSidebarOpen(false);
 
       document.getElementById('todayBtn').onclick = () => {
         currentDate = new Date();
@@ -2891,21 +3488,24 @@
         renderAll();
       };
 
-      document.getElementById('prevBtn').onclick = () => {
+      function goPrev() {
         if (currentView === 'month' || currentView === 'agenda') currentDate.setMonth(currentDate.getMonth() - 1);
         else if (currentView === 'week') currentDate.setDate(currentDate.getDate() - 7);
         else currentDate.setDate(currentDate.getDate() - 1);
         miniCalDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
         renderAll();
-      };
+      }
 
-      document.getElementById('nextBtn').onclick = () => {
+      function goNext() {
         if (currentView === 'month' || currentView === 'agenda') currentDate.setMonth(currentDate.getMonth() + 1);
         else if (currentView === 'week') currentDate.setDate(currentDate.getDate() + 7);
         else currentDate.setDate(currentDate.getDate() + 1);
         miniCalDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
         renderAll();
-      };
+      }
+
+      document.getElementById('prevBtn').onclick = goPrev;
+      document.getElementById('nextBtn').onclick = goNext;
 
       document.getElementById('miniPrevBtn').onclick = () => {
         miniCalDate.setMonth(miniCalDate.getMonth() - 1);
@@ -2917,7 +3517,7 @@
         renderMiniCalendar();
       };
 
-      document.querySelectorAll('.view-btn').forEach(btn => {
+      document.querySelectorAll('.view-btn, .bnav-btn[data-view]').forEach(btn => {
         btn.onclick = () => {
           currentView = btn.dataset.view;
           renderAll();
@@ -2926,13 +3526,78 @@
 
       document.getElementById('searchInput').oninput = (e) => {
         searchQuery = e.target.value;
+        document.getElementById('mobileSearchInput').value = searchQuery;
         renderCalendarMain();
       };
 
-      document.getElementById('createEventBtn').onclick = () => openEventModal();
+      document.getElementById('mobileSearchBtn').onclick = () => {
+        const bar = document.getElementById('mobileSearchBar');
+        bar.classList.toggle('open');
+        if (bar.classList.contains('open')) {
+          document.getElementById('mobileSearchInput').focus();
+        }
+      };
+
+      document.getElementById('mobileSearchInput').oninput = (e) => {
+        searchQuery = e.target.value;
+        document.getElementById('searchInput').value = searchQuery;
+        renderCalendarMain();
+      };
+
+      document.getElementById('closeMobileSearchBtn').onclick = () => {
+        document.getElementById('mobileSearchBar').classList.remove('open');
+        if (searchQuery) {
+          searchQuery = '';
+          document.getElementById('mobileSearchInput').value = '';
+          document.getElementById('searchInput').value = '';
+          renderCalendarMain();
+        }
+      };
+
+      document.getElementById('createEventBtn').onclick = () => {
+        if (window.innerWidth <= 860) setSidebarOpen(false);
+        openEventModal();
+      };
+      document.getElementById('mobileFab').onclick = () => openEventModal();
       document.getElementById('openLinkModalBtn').onclick = openLinkModal;
-      document.getElementById('sidebarLinkBtn').onclick = openLinkModal;
+      document.getElementById('mobileLinkTabBtn').onclick = openLinkModal;
+      document.getElementById('sidebarLinkBtn').onclick = () => {
+        if (window.innerWidth <= 860) setSidebarOpen(false);
+        openLinkModal();
+      };
       document.getElementById('profileAvatarBtn').onclick = openLinkModal;
+
+      // Touch swipe navigation on mobile (Month & Day views)
+      let touchStartX = 0;
+      let touchStartY = 0;
+      const calMainEl = document.getElementById('calendarMain');
+      calMainEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      calMainEl.addEventListener('touchend', (e) => {
+        if (currentView !== 'month' && currentView !== 'day') return;
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0) goNext();
+          else goPrev();
+        }
+      }, { passive: true });
+
+      // Re-render when crossing mobile breakpoint
+      let lastMobileState = isMobile();
+      window.addEventListener('resize', () => {
+        const nowMobile = isMobile();
+        if (nowMobile !== lastMobileState) {
+          lastMobileState = nowMobile;
+          setSidebarOpen(!nowMobile);
+          renderAll();
+        }
+      });
 
       document.getElementById('generateCodeBtn').onclick = () => {
         saveProfileFromModal();
@@ -3033,6 +3698,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+          if (window.innerWidth <= 860) setSidebarOpen(false);
         }
       });
 
@@ -3040,6 +3706,9 @@
       // Boot
       // ============================================================
       applyTheme(state.theme || 'light');
+      if (window.innerWidth <= 860) {
+        setSidebarOpen(false);
+      }
 
       // Check URL ?code=XXXX for instant invite joining
       try {
