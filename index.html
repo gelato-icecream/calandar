@@ -2196,6 +2196,45 @@
       padding: 0 16px;
       border-radius: 20px;
     }
+
+    .custom-notify-grid {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .custom-notify-grid.show {
+      display: grid;
+    }
+
+    .custom-notify-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .custom-notify-cell label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .custom-notify-cell input[type="number"] {
+      width: 100%;
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 15px;
+      text-align: center;
+      outline: none;
+    }
+
+    .custom-notify-cell input[type="number"]:focus {
+      border-color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -2406,8 +2445,27 @@
                 <option value="15">15 minutes before</option>
                 <option value="30">30 minutes before</option>
                 <option value="60">1 hour before</option>
+                <option value="custom">Custom time before...</option>
               </select>
               <button type="button" class="btn" id="testNotifyBtn" style="height:38px;font-size:12px;">Test</button>
+            </div>
+            <div class="custom-notify-grid" id="customNotifyRow">
+              <div class="custom-notify-cell">
+                <label for="evNotifyDays">Days</label>
+                <input type="number" id="evNotifyDays" min="0" max="365" value="0" inputmode="numeric" />
+              </div>
+              <div class="custom-notify-cell">
+                <label for="evNotifyHours">Hours</label>
+                <input type="number" id="evNotifyHours" min="0" max="23" value="0" inputmode="numeric" />
+              </div>
+              <div class="custom-notify-cell">
+                <label for="evNotifyMins">Mins</label>
+                <input type="number" id="evNotifyMins" min="0" max="59" value="0" inputmode="numeric" />
+              </div>
+              <div class="custom-notify-cell">
+                <label for="evNotifySecs">Secs</label>
+                <input type="number" id="evNotifySecs" min="0" max="59" value="0" inputmode="numeric" />
+              </div>
             </div>
             <span id="notifyPermHint" style="font-size:11.5px;color:var(--text-muted);"></span>
           </div>
@@ -3967,6 +4025,11 @@
         return Notification.permission;
       }
 
+      function updateCustomNotifyUI() {
+        const isCustom = document.getElementById('evNotify').value === 'custom';
+        document.getElementById('customNotifyRow').classList.toggle('show', isCustom);
+      }
+
       function openEventModal(opts = {}) {
         const isEdit = Boolean(opts.id);
         const hasNoEnd = Boolean(opts.noEndTime || (isEdit && !opts.allDay && !opts.end));
@@ -3979,10 +4042,16 @@
         document.getElementById('evStart').value = opts.start || '09:00';
         document.getElementById('evEnd').value = opts.end || '10:00';
         document.getElementById('evNotify').value = opts.notifyBefore !== undefined ? String(opts.notifyBefore) : 'none';
+        const custom = opts.notifyCustom || {};
+        document.getElementById('evNotifyDays').value = custom.days || 0;
+        document.getElementById('evNotifyHours').value = custom.hours || 0;
+        document.getElementById('evNotifyMins').value = custom.mins || 0;
+        document.getElementById('evNotifySecs').value = custom.secs || 0;
         document.getElementById('evLocation').value = opts.location || '';
         document.getElementById('evDesc').value = opts.desc || '';
         document.getElementById('evRepeat').value = opts.repeat || 'none';
         updateEventTimeUI();
+        updateCustomNotifyUI();
         updateNotifyPermHint();
         document.getElementById('deleteEventBtn').style.display = isEdit ? 'inline-flex' : 'none';
 
@@ -3996,6 +4065,7 @@
       document.getElementById('evAllDay').onchange = updateEventTimeUI;
       document.getElementById('evNoEnd').onchange = updateEventTimeUI;
       document.getElementById('evNotify').onchange = () => {
+        updateCustomNotifyUI();
         if (document.getElementById('evNotify').value !== 'none') {
           ensureNotificationPermission();
         } else {
@@ -4023,6 +4093,12 @@
         const allDay = document.getElementById('evAllDay').checked;
         const noEndTime = !allDay && document.getElementById('evNoEnd').checked;
         const notifyBefore = document.getElementById('evNotify').value;
+        const notifyCustom = notifyBefore === 'custom' ? {
+          days: Math.max(0, parseInt(document.getElementById('evNotifyDays').value, 10) || 0),
+          hours: Math.max(0, parseInt(document.getElementById('evNotifyHours').value, 10) || 0),
+          mins: Math.max(0, parseInt(document.getElementById('evNotifyMins').value, 10) || 0),
+          secs: Math.max(0, parseInt(document.getElementById('evNotifySecs').value, 10) || 0)
+        } : null;
 
         if (notifyBefore !== 'none') {
           await ensureNotificationPermission();
@@ -4037,6 +4113,7 @@
           start: document.getElementById('evStart').value || '09:00',
           end: noEndTime ? '' : (document.getElementById('evEnd').value || '10:00'),
           notifyBefore,
+          notifyCustom,
           location: document.getElementById('evLocation').value.trim(),
           desc: document.getElementById('evDesc').value.trim(),
           repeat: document.getElementById('evRepeat').value,
@@ -4863,11 +4940,49 @@
         }
       }
 
+      function getNotifyOffsetSeconds(ev) {
+        if (!ev || !ev.notifyBefore || ev.notifyBefore === 'none') return null;
+        if (ev.notifyBefore === 'custom') {
+          const c = ev.notifyCustom || {};
+          const d = Math.max(0, Number(c.days) || 0);
+          const h = Math.max(0, Number(c.hours) || 0);
+          const m = Math.max(0, Number(c.mins) || 0);
+          const s = Math.max(0, Number(c.secs) || 0);
+          return d * 86400 + h * 3600 + m * 60 + s;
+        }
+        const mins = Number(ev.notifyBefore);
+        return Number.isNaN(mins) ? null : mins * 60;
+      }
+
+      function formatNotifyOffset(totalSec) {
+        if (!totalSec || totalSec <= 0) return 'Starting now';
+        const d = Math.floor(totalSec / 86400);
+        const h = Math.floor((totalSec % 86400) / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const parts = [];
+        if (d) parts.push(`${d}d`);
+        if (h) parts.push(`${h}h`);
+        if (m) parts.push(`${m}m`);
+        if (s) parts.push(`${s}s`);
+        return `Starts in ${parts.join(' ')}`;
+      }
+
       function checkEventNotifications() {
         const now = new Date();
         const nowMs = now.getTime();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const tomorrowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+        // Compute farthest lead time needed across my events (e.g. 10+ days)
+        let maxLeadDays = 1;
+        for (const ev of state.myEvents) {
+          const sec = getNotifyOffsetSeconds(ev);
+          if (sec !== null) {
+            const days = Math.ceil(sec / 86400) + 1;
+            if (days > maxLeadDays) maxLeadDays = Math.min(366, days);
+          }
+        }
+        const rangeEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + maxLeadDays);
 
         // Prune old fired notification records (> 2 days)
         if (!state.firedNotifications) state.firedNotifications = {};
@@ -4879,14 +4994,11 @@
           }
         }
 
-        // Expand today's & tomorrow's occurrences (for 1-hour-before midnight edge case)
-        const events = expandEventsForRange(todayStart, tomorrowEnd);
+        const events = expandEventsForRange(todayStart, rangeEnd);
         for (const ev of events) {
           if (!ev.isMe) continue;
-          if (!ev.notifyBefore || ev.notifyBefore === 'none') continue;
-
-          const minsBefore = Number(ev.notifyBefore);
-          if (Number.isNaN(minsBefore)) continue;
+          const offsetSec = getNotifyOffsetSeconds(ev);
+          if (offsetSec === null) continue;
 
           const occDate = parseDateStr(ev.occurrenceDate);
           const startStr = ev.allDay ? '09:00' : (ev.start || '09:00');
@@ -4894,19 +5006,15 @@
           const eventStartMs = new Date(
             occDate.getFullYear(), occDate.getMonth(), occDate.getDate(), h || 0, m || 0, 0, 0
           ).getTime();
-          const triggerMs = eventStartMs - minsBefore * 60 * 1000;
+          const triggerMs = eventStartMs - offsetSec * 1000;
 
           // Trigger if within [triggerMs, triggerMs + 2 minutes]
           if (nowMs >= triggerMs && nowMs <= triggerMs + 2 * 60 * 1000) {
-            const key = `${ev.id}_${ev.occurrenceDate}_${ev.notifyBefore}`;
+            const key = `${ev.id}_${ev.occurrenceDate}_${offsetSec}`;
             if (!state.firedNotifications[key]) {
               state.firedNotifications[key] = nowMs;
               dirty = true;
-              const whenLabel = minsBefore === 0
-                ? 'Starting now'
-                : minsBefore === 60
-                  ? 'Starts in 1 hour'
-                  : `Starts in ${minsBefore} min`;
+              const whenLabel = formatNotifyOffset(offsetSec);
               const details = [whenLabel, formatEventTimeRange(ev)];
               if (ev.location) details.push(ev.location);
               fireOsNotification(ev.title, details.join(' • '), ev.occurrenceDate);
@@ -4919,7 +5027,7 @@
 
       renderAll();
       checkEventNotifications();
-      setInterval(checkEventNotifications, 15000);
+      setInterval(checkEventNotifications, 1000);
 
       if (state.linkCode) {
         connectSync(state.linkCode);
