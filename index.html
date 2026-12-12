@@ -1843,6 +1843,358 @@
         width: calc(100% - 32px);
         align-items: center;
       }
+
+      .chat-drawer {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+
+    /* Chat & Suggestions Drawer */
+    .badge-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .badge-count {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 9px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--bg);
+      pointer-events: none;
+    }
+
+    .badge-count.show {
+      display: flex;
+    }
+
+    .chat-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 80;
+      display: none;
+      backdrop-filter: blur(1px);
+    }
+
+    .chat-backdrop.open {
+      display: block;
+    }
+
+    .chat-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 390px;
+      max-width: 100vw;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .chat-drawer.open {
+      transform: translateX(0);
+    }
+
+    .chat-header {
+      height: var(--header-h);
+      padding: 0 14px 0 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .chat-header-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .chat-header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .chat-header-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .chat-requests {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+      max-height: 42%;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chat-requests.has-items {
+      display: flex;
+    }
+
+    .chat-requests-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .request-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .request-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .request-card-title {
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .request-diff {
+      background: var(--bg-secondary);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .request-diff-old {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .request-diff-new {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .request-note {
+      font-size: 12.5px;
+      color: var(--text);
+      font-style: italic;
+    }
+
+    .request-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .request-actions .btn {
+      flex: 1;
+      height: 32px;
+      font-size: 12.5px;
+    }
+
+    .btn-accept {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-accept:hover {
+      filter: brightness(0.92);
+      background: var(--success);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      padding: 24px 16px;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .chat-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 84%;
+      align-self: flex-start;
+      gap: 3px;
+    }
+
+    .chat-msg.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .chat-msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .chat-msg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chat-bubble {
+      padding: 9px 13px;
+      border-radius: 14px;
+      border-bottom-left-radius: 4px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      color: var(--text-strong);
+      font-size: 13.5px;
+      line-height: 1.4;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .chat-msg.mine .chat-bubble {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 4px;
+    }
+
+    [data-theme="dark"] .chat-msg.mine .chat-bubble {
+      color: #131314;
+    }
+
+    .chat-resolution-card {
+      align-self: stretch;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-secondary);
+    }
+
+    .chat-resolution-card.accepted {
+      border-left: 4px solid var(--success);
+    }
+
+    .chat-resolution-card.denied {
+      border-left: 4px solid var(--danger);
+    }
+
+    .chat-res-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .chat-res-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    .chat-res-badge.accepted {
+      background: rgba(24, 128, 56, 0.14);
+      color: var(--success);
+    }
+
+    .chat-res-badge.denied {
+      background: rgba(217, 48, 37, 0.14);
+      color: var(--danger);
+    }
+
+    .chat-res-private {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .chat-input-bar {
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .chat-input-bar input:focus {
+      border-color: var(--primary);
+      background: var(--bg);
+    }
+
+    .chat-input-bar button {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 20px;
     }
   </style>
 </head>
@@ -1890,6 +2242,13 @@
       <button class="icon-btn mobile-only" id="mobileSearchBtn" title="Search events" aria-label="Search events">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
+
+      <div class="badge-wrap">
+        <button class="icon-btn" id="openChatBtn" title="Calendar chat & change requests" aria-label="Calendar chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <span class="badge-count" id="chatBadge">0</span>
+      </div>
 
       <button class="icon-btn" id="themeToggleBtn" title="Toggle dark mode" aria-label="Toggle dark mode">
         <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -2072,12 +2431,99 @@
       <div class="modal-body">
         <div class="detail-meta" id="detailMeta"></div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button type="button" class="btn" id="suggestChangesBtn">Suggest Changes</button>
         <button type="button" class="btn" id="copyToMyCalBtn">Copy to My Calendar</button>
         <button type="button" class="btn btn-primary" data-close="detailModal">Close</button>
       </div>
     </div>
   </div>
+
+  <!-- Suggest Changes Modal -->
+  <div class="modal-backdrop" id="suggestModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="suggestModalTitle">Suggest Changes</span>
+        <button class="icon-btn" data-close="suggestModal" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="suggestForm">
+        <div class="modal-body">
+          <div style="font-size:13px;color:var(--text-muted)" id="suggestOwnerHint"></div>
+          <div class="field">
+            <label for="sugTitle">Title</label>
+            <input type="text" id="sugTitle" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sugDate">Date</label>
+              <input type="date" id="sugDate" required />
+            </div>
+            <div class="field">
+              <label for="sugRepeat">Repeat</label>
+              <select id="sugRepeat">
+                <option value="none">Does not repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="sugAllDay" />
+            All-day event
+          </label>
+          <div class="field-row" id="sugTimeRow">
+            <div class="field">
+              <label for="sugStart">Start time</label>
+              <input type="time" id="sugStart" />
+            </div>
+            <div class="field">
+              <label for="sugEnd">End time</label>
+              <input type="time" id="sugEnd" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="sugLocation">Location</label>
+            <input type="text" id="sugLocation" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="sugDesc">Description</label>
+            <textarea id="sugDesc" placeholder="Optional"></textarea>
+          </div>
+          <div class="field">
+            <label for="sugNote">Reason / Note for the owner</label>
+            <input type="text" id="sugNote" placeholder="e.g., I think this starts at 7 PM instead" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close="suggestModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Suggestion</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Calendar Chat & Change Requests Drawer -->
+  <div class="chat-backdrop" id="chatBackdrop"></div>
+  <aside class="chat-drawer" id="chatDrawer" aria-label="Calendar Chat">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <span class="chat-header-title">Calendar Chat</span>
+        <span class="chat-header-sub" id="chatHeaderSub">Link with a code to chat</span>
+      </div>
+      <button class="icon-btn" id="closeChatBtn" aria-label="Close chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="chat-requests" id="chatRequests"></div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <form class="chat-input-bar" id="chatForm">
+      <input type="text" id="chatInput" placeholder="Message everyone in this calendar..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary" id="chatSendBtn">Send</button>
+    </form>
+  </aside>
 
   <!-- Link & Profile Modal -->
   <div class="modal-backdrop" id="linkModal">
@@ -2297,7 +2743,12 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.me && parsed.me.id) return parsed;
+            if (parsed && parsed.me && parsed.me.id) {
+              if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
+              if (!parsed.changeRequests || typeof parsed.changeRequests !== 'object') parsed.changeRequests = {};
+              if (typeof parsed.lastReadChatAt !== 'number') parsed.lastReadChatAt = 0;
+              return parsed;
+            }
           }
         } catch (_) {}
         return {
@@ -2310,6 +2761,9 @@
           myEvents: [],
           peers: {}, // peerId -> { id, name, color, events, updatedAt }
           hiddenMembers: {}, // memberId -> true
+          chatMessages: [],
+          changeRequests: {}, // reqId -> { ... }
+          lastReadChatAt: 0,
           theme: 'light'
         };
       }
@@ -2321,6 +2775,7 @@
       let searchQuery = '';
       let selectedEventColor = state.me.color;
       let detailEventCtx = null;
+      let chatDrawerOpen = false;
 
       function saveState() {
         try {
@@ -2387,6 +2842,75 @@
         showToast(`${name} left — their events were removed`);
       }
 
+      function isMessageVisibleToMe(msg) {
+        if (!msg) return false;
+        if (Array.isArray(msg.visibleTo)) {
+          return msg.visibleTo.includes(state.me.id);
+        }
+        return true;
+      }
+
+      function handleIncomingChat(msg) {
+        if (!msg || !msg.id) return;
+        if (state.chatMessages.some(m => m.id === msg.id)) return;
+        state.chatMessages.push(msg);
+        state.chatMessages.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        if (state.chatMessages.length > 200) {
+          state.chatMessages = state.chatMessages.slice(-200);
+        }
+        if (chatDrawerOpen && isMessageVisibleToMe(msg)) {
+          state.lastReadChatAt = Math.max(state.lastReadChatAt || 0, msg.createdAt || Date.now());
+        }
+        saveState();
+        updateChatBadge();
+        if (chatDrawerOpen) {
+          renderChatDrawer(true);
+        } else if (isMessageVisibleToMe(msg)) {
+          if (msg.type === 'resolution' && msg.requesterId === state.me.id) {
+            showToast(`${msg.ownerName} ${msg.decision} your suggested changes to "${msg.eventTitle}"`);
+          }
+        }
+      }
+
+      function handleIncomingRequest(req) {
+        if (!req || !req.id) return;
+        const existing = state.changeRequests[req.id];
+        const newTs = req.resolvedAt || req.createdAt || 0;
+        const oldTs = existing ? (existing.resolvedAt || existing.createdAt || 0) : -1;
+        if (existing && oldTs >= newTs && existing.status === req.status) return;
+
+        const isNewForMe = !existing && req.status === 'pending' && req.ownerId === state.me.id;
+        state.changeRequests[req.id] = req;
+        saveState();
+        updateChatBadge();
+        if (chatDrawerOpen) renderChatDrawer(false);
+        if (isNewForMe) {
+          showToast(`${req.requesterName} suggested changes to "${req.eventTitle}"`);
+        }
+      }
+
+      function publishChatMessage(msg) {
+        if (!state.linkCode) return;
+        handleIncomingChat(msg);
+        if (bc) {
+          bc.postMessage({ type: 'chat', code: state.linkCode, payload: msg });
+        }
+        if (mqttClient && mqttClient.connected && currentRoomTopic) {
+          mqttClient.publish(`${currentRoomTopic}/chat/${msg.id}`, JSON.stringify(msg), { qos: 1, retain: true });
+        }
+      }
+
+      function publishChangeRequest(req) {
+        if (!state.linkCode) return;
+        handleIncomingRequest(req);
+        if (bc) {
+          bc.postMessage({ type: 'request', code: state.linkCode, payload: req });
+        }
+        if (mqttClient && mqttClient.connected && currentRoomTopic) {
+          mqttClient.publish(`${currentRoomTopic}/requests/${req.id}`, JSON.stringify(req), { qos: 1, retain: true });
+        }
+      }
+
       if (bc) {
         bc.onmessage = (e) => {
           const msg = e.data;
@@ -2395,6 +2919,10 @@
             handleIncomingPeerData(msg.payload);
           } else if (msg.type === 'leave' && msg.id) {
             handlePeerLeave(msg.id, msg.name);
+          } else if (msg.type === 'chat' && msg.payload) {
+            handleIncomingChat(msg.payload);
+          } else if (msg.type === 'request' && msg.payload) {
+            handleIncomingRequest(msg.payload);
           } else if (msg.type === 'hello' && msg.senderId !== state.me.id) {
             bc.postMessage({ type: 'sync', code: state.linkCode, payload: getMyPayload() });
           }
@@ -2457,7 +2985,11 @@
           client.on('connect', () => {
             if (mqttClient !== client) return;
             setSyncStatus('connected');
-            client.subscribe(`${currentRoomTopic}/members/+`, { qos: 1 }, () => {
+            client.subscribe([
+              `${currentRoomTopic}/members/+`,
+              `${currentRoomTopic}/chat/+`,
+              `${currentRoomTopic}/requests/+`
+            ], { qos: 1 }, () => {
               publishMySchedule();
             });
           });
@@ -2466,6 +2998,16 @@
             if (mqttClient !== client) return;
             try {
               const str = message.toString();
+              if (topic.includes('/chat/')) {
+                if (!str) return;
+                handleIncomingChat(JSON.parse(str));
+                return;
+              }
+              if (topic.includes('/requests/')) {
+                if (!str) return;
+                handleIncomingRequest(JSON.parse(str));
+                return;
+              }
               if (!str) {
                 const parts = topic.split('/');
                 const memberId = parts[parts.length - 1];
@@ -2547,6 +3089,9 @@
         if (state.linkCode && state.linkCode !== code) {
           broadcastLeaveAndDisconnect();
           state.peers = {};
+          state.chatMessages = [];
+          state.changeRequests = {};
+          state.lastReadChatAt = 0;
         }
         state.linkCode = code;
         saveState();
@@ -2561,6 +3106,9 @@
         broadcastLeaveAndDisconnect();
         state.linkCode = '';
         state.peers = {};
+        state.chatMessages = [];
+        state.changeRequests = {};
+        state.lastReadChatAt = 0;
         saveState();
         updateUrlParam('');
         renderAll();
@@ -3302,6 +3850,8 @@
         renderMembers();
         renderCalendarMain();
         updateSyncUI();
+        updateChatBadge();
+        if (chatDrawerOpen) renderChatDrawer(false);
       }
 
       // ============================================================
@@ -3471,6 +4021,366 @@
         closeModal('detailModal');
         renderAll();
         showToast('Copied to your calendar (kept even if they leave)');
+      };
+
+      // ============================================================
+      // Suggest Changes & Group Chat
+      // ============================================================
+      function describeEventDiff(orig, prop) {
+        const changes = [];
+        if ((orig.title || '') !== (prop.title || '')) {
+          changes.push({ label: 'Title', oldVal: orig.title || '(none)', newVal: prop.title || '(none)' });
+        }
+        if ((orig.date || '') !== (prop.date || '')) {
+          changes.push({ label: 'Date', oldVal: orig.date, newVal: prop.date });
+        }
+        const origTime = orig.allDay ? 'All day' : `${formatTime12(orig.start)} – ${formatTime12(orig.end)}`;
+        const propTime = prop.allDay ? 'All day' : `${formatTime12(prop.start)} – ${formatTime12(prop.end)}`;
+        if (origTime !== propTime) {
+          changes.push({ label: 'Time', oldVal: origTime, newVal: propTime });
+        }
+        if ((orig.location || '') !== (prop.location || '')) {
+          changes.push({ label: 'Location', oldVal: orig.location || '(none)', newVal: prop.location || '(none)' });
+        }
+        if ((orig.desc || '') !== (prop.desc || '')) {
+          changes.push({ label: 'Notes', oldVal: orig.desc || '(none)', newVal: prop.desc || '(none)' });
+        }
+        if ((orig.repeat || 'none') !== (prop.repeat || 'none')) {
+          changes.push({ label: 'Repeat', oldVal: orig.repeat || 'none', newVal: prop.repeat || 'none' });
+        }
+        return changes;
+      }
+
+      document.getElementById('suggestChangesBtn').onclick = () => {
+        if (!detailEventCtx) return;
+        const ev = detailEventCtx;
+        closeModal('detailModal');
+        document.getElementById('suggestModalTitle').textContent = `Suggest Changes`;
+        document.getElementById('suggestOwnerHint').textContent = `Sending suggestion to ${ev.ownerName} for "${ev.title}". They can accept or deny it.`;
+        document.getElementById('sugTitle').value = ev.title || '';
+        document.getElementById('sugDate').value = ev.date || ev.occurrenceDate || toDateStr(currentDate);
+        document.getElementById('sugRepeat').value = ev.repeat || 'none';
+        document.getElementById('sugAllDay').checked = Boolean(ev.allDay);
+        document.getElementById('sugStart').value = ev.start || '09:00';
+        document.getElementById('sugEnd').value = ev.end || '10:00';
+        document.getElementById('sugLocation').value = ev.location || '';
+        document.getElementById('sugDesc').value = ev.desc || '';
+        document.getElementById('sugNote').value = '';
+        document.getElementById('sugTimeRow').style.display = ev.allDay ? 'none' : 'grid';
+        openModal('suggestModal');
+      };
+
+      document.getElementById('sugAllDay').onchange = (e) => {
+        document.getElementById('sugTimeRow').style.display = e.target.checked ? 'none' : 'grid';
+      };
+
+      document.getElementById('suggestForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!detailEventCtx) return;
+        const ev = detailEventCtx;
+        const orig = {
+          title: ev.title || '',
+          date: ev.date || ev.occurrenceDate,
+          allDay: Boolean(ev.allDay),
+          start: ev.start || '09:00',
+          end: ev.end || '10:00',
+          location: ev.location || '',
+          desc: ev.desc || '',
+          repeat: ev.repeat || 'none'
+        };
+        const prop = {
+          title: document.getElementById('sugTitle').value.trim(),
+          date: document.getElementById('sugDate').value,
+          allDay: document.getElementById('sugAllDay').checked,
+          start: document.getElementById('sugStart').value || '09:00',
+          end: document.getElementById('sugEnd').value || '10:00',
+          location: document.getElementById('sugLocation').value.trim(),
+          desc: document.getElementById('sugDesc').value.trim(),
+          repeat: document.getElementById('sugRepeat').value
+        };
+        const note = document.getElementById('sugNote').value.trim();
+        const diffs = describeEventDiff(orig, prop);
+        if (diffs.length === 0 && !note) {
+          showToast('Change at least one detail or add a note.');
+          return;
+        }
+
+        const req = {
+          id: 'req_' + uid(10),
+          eventId: ev.id,
+          eventTitle: ev.title,
+          ownerId: ev.ownerId,
+          ownerName: ev.ownerName,
+          requesterId: state.me.id,
+          requesterName: state.me.name || 'Member',
+          requesterColor: state.me.color,
+          note,
+          original: orig,
+          proposed: prop,
+          status: 'pending',
+          createdAt: Date.now(),
+          resolvedAt: null,
+          resolvedBy: null
+        };
+
+        publishChangeRequest(req);
+        closeModal('suggestModal');
+        showToast(`Suggestion sent to ${ev.ownerName}`);
+      };
+
+      function resolveChangeRequest(reqId, decision) {
+        const req = state.changeRequests[reqId];
+        if (!req || req.ownerId !== state.me.id || req.status !== 'pending') return;
+
+        if (decision === 'accepted') {
+          const idx = state.myEvents.findIndex(x => x.id === req.eventId);
+          if (idx >= 0) {
+            state.myEvents[idx] = {
+              ...state.myEvents[idx],
+              title: req.proposed.title,
+              date: req.proposed.date,
+              allDay: req.proposed.allDay,
+              start: req.proposed.start,
+              end: req.proposed.end,
+              location: req.proposed.location,
+              desc: req.proposed.desc,
+              repeat: req.proposed.repeat
+            };
+            saveState();
+            publishMySchedule();
+          } else {
+            showToast('Original event was already deleted.');
+          }
+        }
+
+        const updatedReq = {
+          ...req,
+          status: decision,
+          resolvedAt: Date.now(),
+          resolvedBy: state.me.name || 'Owner'
+        };
+        publishChangeRequest(updatedReq);
+
+        // Post private resolution notice visible ONLY to the owner and requester
+        const diffs = describeEventDiff(req.original, req.proposed);
+        const summary = diffs.length
+          ? diffs.map(d => `${d.label}: ${d.oldVal} → ${d.newVal}`).join('\n')
+          : (req.note || 'Event update');
+
+        const resMsg = {
+          id: 'msg_' + uid(10),
+          type: 'resolution',
+          decision,
+          requestId: req.id,
+          eventTitle: req.eventTitle,
+          summary,
+          ownerId: req.ownerId,
+          ownerName: state.me.name || req.ownerName,
+          requesterId: req.requesterId,
+          requesterName: req.requesterName,
+          visibleTo: [req.ownerId, req.requesterId],
+          createdAt: Date.now()
+        };
+        publishChatMessage(resMsg);
+
+        renderAll();
+        showToast(decision === 'accepted' ? 'Changes accepted and applied!' : 'Suggested changes denied.');
+      }
+
+      function updateChatBadge() {
+        const badge = document.getElementById('chatBadge');
+        if (!badge) return;
+        const pendingForMe = Object.values(state.changeRequests || {}).filter(
+          r => r.status === 'pending' && r.ownerId === state.me.id
+        ).length;
+
+        const unreadMsgs = (state.chatMessages || []).filter(m =>
+          isMessageVisibleToMe(m) &&
+          (m.createdAt || 0) > (state.lastReadChatAt || 0) &&
+          m.senderId !== state.me.id &&
+          !(m.type === 'resolution' && m.ownerId === state.me.id)
+        ).length;
+
+        const total = pendingForMe + unreadMsgs;
+        if (total > 0) {
+          badge.textContent = total > 99 ? '99+' : String(total);
+          badge.classList.add('show');
+        } else {
+          badge.classList.remove('show');
+        }
+      }
+
+      function formatChatTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        let h = d.getHours();
+        const m = pad2(d.getMinutes());
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+
+      function renderChatDrawer(scrollToBottom = false) {
+        const sub = document.getElementById('chatHeaderSub');
+        const reqBox = document.getElementById('chatRequests');
+        const msgBox = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const chatSendBtn = document.getElementById('chatSendBtn');
+
+        const peerCount = Object.keys(state.peers).length;
+        if (state.linkCode) {
+          sub.textContent = `${state.linkCode} • ${peerCount + 1} ${peerCount === 0 ? 'person' : 'people'}`;
+          chatInput.disabled = false;
+          chatSendBtn.disabled = false;
+          chatInput.placeholder = 'Message everyone in this calendar...';
+        } else {
+          sub.textContent = 'Not linked to a shared calendar';
+          chatInput.disabled = true;
+          chatSendBtn.disabled = true;
+          chatInput.placeholder = 'Link with a code to start chatting';
+        }
+
+        // Render pending change requests involving me (owner or requester)
+        const pending = Object.values(state.changeRequests || {})
+          .filter(r => r.status === 'pending' && (r.ownerId === state.me.id || r.requesterId === state.me.id))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+        if (pending.length > 0) {
+          reqBox.classList.add('has-items');
+          reqBox.innerHTML = `<div class="chat-requests-label">Pending Change Suggestions (${pending.length})</div>` + pending.map(r => {
+            const isOwner = r.ownerId === state.me.id;
+            const diffs = describeEventDiff(r.original, r.proposed);
+            const diffHtml = diffs.map(d =>
+              `<div><strong>${escapeHtml(d.label)}:</strong> <span class="request-diff-old">${escapeHtml(d.oldVal)}</span> → <span class="request-diff-new">${escapeHtml(d.newVal)}</span></div>`
+            ).join('');
+            return `
+              <div class="request-card">
+                <div class="request-card-head">
+                  <span class="request-card-title">${escapeHtml(r.eventTitle)}</span>
+                  <span style="font-size:11px;color:var(--text-muted)">${isOwner ? `from ${escapeHtml(r.requesterName)}` : `to ${escapeHtml(r.ownerName)}`}</span>
+                </div>
+                ${diffHtml ? `<div class="request-diff">${diffHtml}</div>` : ''}
+                ${r.note ? `<div class="request-note">"${escapeHtml(r.note)}"</div>` : ''}
+                ${isOwner ? `
+                  <div class="request-actions">
+                    <button type="button" class="btn btn-accept" data-accept-req="${escapeHtml(r.id)}">Accept</button>
+                    <button type="button" class="btn btn-danger" data-deny-req="${escapeHtml(r.id)}">Deny</button>
+                  </div>
+                ` : `<div style="font-size:11.5px;color:var(--text-muted)">Waiting for ${escapeHtml(r.ownerName)} to accept or deny...</div>`}
+              </div>
+            `;
+          }).join('');
+
+          reqBox.querySelectorAll('[data-accept-req]').forEach(btn => {
+            btn.onclick = () => resolveChangeRequest(btn.dataset.acceptReq, 'accepted');
+          });
+          reqBox.querySelectorAll('[data-deny-req]').forEach(btn => {
+            btn.onclick = () => resolveChangeRequest(btn.dataset.denyReq, 'denied');
+          });
+        } else {
+          reqBox.classList.remove('has-items');
+          reqBox.innerHTML = '';
+        }
+
+        // Render chat messages (strictly filtering private resolution notices)
+        const visibleMsgs = (state.chatMessages || []).filter(isMessageVisibleToMe);
+
+        if (!state.linkCode) {
+          msgBox.innerHTML = `
+            <div class="chat-empty">
+              Link with family or friends using a <strong>Link Code</strong> to chat together and suggest changes to events.
+              <div style="margin-top:12px;">
+                <button type="button" class="btn btn-primary" id="chatOpenLinkBtn">Open Link Code</button>
+              </div>
+            </div>
+          `;
+          const btn = document.getElementById('chatOpenLinkBtn');
+          if (btn) btn.onclick = () => { closeChatDrawer(); openLinkModal(); };
+          return;
+        }
+
+        if (visibleMsgs.length === 0) {
+          msgBox.innerHTML = `<div class="chat-empty">No messages yet. Say hi to everyone in <strong>${escapeHtml(state.linkCode)}</strong>!</div>`;
+          return;
+        }
+
+        msgBox.innerHTML = visibleMsgs.map(m => {
+          if (m.type === 'resolution') {
+            const isAccepted = m.decision === 'accepted';
+            const otherName = m.ownerId === state.me.id ? m.requesterName : m.ownerName;
+            const actorText = m.ownerId === state.me.id
+              ? `You ${isAccepted ? 'accepted' : 'denied'} ${escapeHtml(m.requesterName)}'s suggestion`
+              : `${escapeHtml(m.ownerName)} ${isAccepted ? 'accepted' : 'denied'} your suggestion`;
+            return `
+              <div class="chat-resolution-card ${isAccepted ? 'accepted' : 'denied'}">
+                <div class="chat-res-head">
+                  <span>${escapeHtml(m.eventTitle)}</span>
+                  <span class="chat-res-badge ${isAccepted ? 'accepted' : 'denied'}">${isAccepted ? 'Accepted' : 'Denied'}</span>
+                </div>
+                <div>${actorText}</div>
+                ${m.summary ? `<div class="request-diff" style="white-space:pre-line">${escapeHtml(m.summary)}</div>` : ''}
+                <div class="chat-res-private">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <span>Only visible to you &amp; ${escapeHtml(otherName)} • ${formatChatTime(m.createdAt)}</span>
+                </div>
+              </div>
+            `;
+          }
+
+          const isMine = m.senderId === state.me.id;
+          return `
+            <div class="chat-msg ${isMine ? 'mine' : ''}">
+              <div class="chat-msg-meta">
+                ${!isMine ? `<span class="chat-msg-dot" style="background:${escapeHtml(m.senderColor || COLORS[0])}"></span><span>${escapeHtml(m.senderName || 'Member')}</span>` : '<span>You</span>'}
+                <span>${formatChatTime(m.createdAt)}</span>
+              </div>
+              <div class="chat-bubble">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }).join('');
+
+        if (scrollToBottom) {
+          msgBox.scrollTop = msgBox.scrollHeight;
+        }
+      }
+
+      function openChatDrawer() {
+        chatDrawerOpen = true;
+        document.getElementById('chatBackdrop').classList.add('open');
+        document.getElementById('chatDrawer').classList.add('open');
+        state.lastReadChatAt = Date.now();
+        saveState();
+        updateChatBadge();
+        renderChatDrawer(true);
+      }
+
+      function closeChatDrawer() {
+        chatDrawerOpen = false;
+        document.getElementById('chatBackdrop').classList.remove('open');
+        document.getElementById('chatDrawer').classList.remove('open');
+      }
+
+      document.getElementById('openChatBtn').onclick = openChatDrawer;
+      document.getElementById('closeChatBtn').onclick = closeChatDrawer;
+      document.getElementById('chatBackdrop').onclick = closeChatDrawer;
+
+      document.getElementById('chatForm').onsubmit = (e) => {
+        e.preventDefault();
+        if (!state.linkCode) return;
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const msg = {
+          id: 'msg_' + uid(10),
+          type: 'text',
+          senderId: state.me.id,
+          senderName: state.me.name || 'Me',
+          senderColor: state.me.color,
+          text,
+          createdAt: Date.now()
+        };
+        input.value = '';
+        publishChatMessage(msg);
       };
 
       function openDayModal(dateStr, events) {
@@ -3754,6 +4664,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+          if (chatDrawerOpen) closeChatDrawer();
           if (window.innerWidth <= 860) setSidebarOpen(false);
         }
       });
@@ -3773,6 +4684,9 @@
         if (urlCode && urlCode.length >= 4 && urlCode !== state.linkCode) {
           state.linkCode = urlCode;
           state.peers = {};
+          state.chatMessages = [];
+          state.changeRequests = {};
+          state.lastReadChatAt = 0;
           saveState();
         }
       } catch (_) {}
