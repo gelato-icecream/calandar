@@ -2375,12 +2375,26 @@
         }
       }
 
+      function handlePeerLeave(peerId, peerName) {
+        if (!peerId || peerId === state.me.id) return;
+        const existing = state.peers[peerId];
+        if (!existing) return;
+        const name = peerName || existing.name || 'A member';
+        delete state.peers[peerId];
+        delete state.hiddenMembers[peerId];
+        saveState();
+        renderAll();
+        showToast(`${name} left — their events were removed`);
+      }
+
       if (bc) {
         bc.onmessage = (e) => {
           const msg = e.data;
           if (!msg || !state.linkCode || msg.code !== state.linkCode) return;
           if (msg.type === 'sync' && msg.payload) {
             handleIncomingPeerData(msg.payload);
+          } else if (msg.type === 'leave' && msg.id) {
+            handlePeerLeave(msg.id, msg.name);
           } else if (msg.type === 'hello' && msg.senderId !== state.me.id) {
             bc.postMessage({ type: 'sync', code: state.linkCode, payload: getMyPayload() });
           }
@@ -2452,12 +2466,15 @@
             if (mqttClient !== client) return;
             try {
               const str = message.toString();
-              if (!str) return;
+              if (!str) {
+                const parts = topic.split('/');
+                const memberId = parts[parts.length - 1];
+                if (memberId) handlePeerLeave(memberId);
+                return;
+              }
               const data = JSON.parse(str);
-              if (data.left && data.id && state.peers[data.id]) {
-                delete state.peers[data.id];
-                saveState();
-                renderAll();
+              if (data.left && data.id) {
+                handlePeerLeave(data.id, data.name);
                 return;
               }
               handleIncomingPeerData(data);
@@ -2479,6 +2496,48 @@
         }
       }
 
+      function broadcastLeaveAndDisconnect() {
+        const oldCode = state.linkCode;
+        const oldClient = mqttClient;
+        const oldTopic = currentRoomTopic;
+
+        if (bc && oldCode) {
+          bc.postMessage({
+            type: 'leave',
+            code: oldCode,
+            id: state.me.id,
+            name: state.me.name || 'Member',
+            updatedAt: Date.now()
+          });
+        }
+
+        mqttClient = null;
+        currentRoomTopic = null;
+        setSyncStatus('disconnected');
+
+        if (oldClient && oldClient.connected && oldTopic) {
+          const topic = `${oldTopic}/members/${state.me.id}`;
+          const tombstone = JSON.stringify({
+            id: state.me.id,
+            name: state.me.name || 'Member',
+            left: true,
+            updatedAt: Date.now()
+          });
+          // Publish retained leave tombstone so both online and offline members
+          // remove this person's uncopied events, then close the connection.
+          let closed = false;
+          const finish = () => {
+            if (closed) return;
+            closed = true;
+            try { oldClient.end(true); } catch (_) {}
+          };
+          oldClient.publish(topic, tombstone, { qos: 1, retain: true }, finish);
+          setTimeout(finish, 1500);
+        } else if (oldClient) {
+          try { oldClient.end(true); } catch (_) {}
+        }
+      }
+
       function joinLinkCode(rawCode) {
         const code = normalizeCode(rawCode);
         if (code.length < 4) {
@@ -2486,6 +2545,7 @@
           return false;
         }
         if (state.linkCode && state.linkCode !== code) {
+          broadcastLeaveAndDisconnect();
           state.peers = {};
         }
         state.linkCode = code;
@@ -2498,18 +2558,13 @@
       }
 
       function leaveLinkGroup() {
-        if (mqttClient && mqttClient.connected && currentRoomTopic) {
-          // Clear our retained member message so we leave cleanly
-          const topic = `${currentRoomTopic}/members/${state.me.id}`;
-          mqttClient.publish(topic, '', { qos: 1, retain: true });
-        }
-        disconnectSync();
+        broadcastLeaveAndDisconnect();
         state.linkCode = '';
         state.peers = {};
         saveState();
         updateUrlParam('');
         renderAll();
-        showToast('Unlinked from shared group.');
+        showToast('Left calendar — your events were removed for others.');
       }
 
       function updateUrlParam(code) {
@@ -3407,14 +3462,15 @@
           end: detailEventCtx.end,
           location: detailEventCtx.location || '',
           desc: detailEventCtx.desc || '',
-          repeat: 'none',
-          color: state.me.color
+          repeat: detailEventCtx.repeat || 'none',
+          color: state.me.color,
+          copiedFrom: detailEventCtx.ownerName || ''
         });
         saveState();
         publishMySchedule();
         closeModal('detailModal');
         renderAll();
-        showToast('Copied to your calendar');
+        showToast('Copied to your calendar (kept even if they leave)');
       };
 
       function openDayModal(dateStr, events) {
