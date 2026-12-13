@@ -2674,6 +2674,31 @@
 
         <div class="divider"></div>
 
+        <!-- Google Calendar Sync (Apps Script) -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:13px;font-weight:600;color:var(--text-strong);">Google Calendar Sync (Optional)</div>
+          <div class="field">
+            <label for="gcalUrlInput">Google Apps Script Web App URL</label>
+            <input type="text" id="gcalUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="gcalTagInput">Tag to sync</label>
+              <input type="text" id="gcalTagInput" placeholder="#family" value="#family" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label>&nbsp;</label>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-primary" id="gcalSyncBtn" style="flex:1;height:38px;">Sync Google</button>
+                <button type="button" class="btn btn-danger" id="gcalDisconnectBtn" style="height:38px;display:none;">Remove</button>
+              </div>
+            </div>
+          </div>
+          <div id="gcalStatusText" style="font-size:12px;color:var(--text-muted);">Paste your Apps Script URL and tag to auto-import tagged Google Calendar events.</div>
+        </div>
+
+        <div class="divider"></div>
+
         <!-- Backup / Transfer -->
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <span style="font-size:12.5px;color:var(--text-muted)">Backup your events</span>
@@ -2840,6 +2865,7 @@
               if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
               if (!parsed.changeRequests || typeof parsed.changeRequests !== 'object') parsed.changeRequests = {};
               if (!parsed.firedNotifications || typeof parsed.firedNotifications !== 'object') parsed.firedNotifications = {};
+              if (!parsed.gcal || typeof parsed.gcal !== 'object') parsed.gcal = { url: '', tag: '#family', lastSyncedAt: 0, lastCount: 0 };
               if (typeof parsed.lastReadChatAt !== 'number') parsed.lastReadChatAt = 0;
               return parsed;
             }
@@ -2858,6 +2884,7 @@
           chatMessages: [],
           changeRequests: {}, // reqId -> { ... }
           firedNotifications: {}, // key -> timestamp
+          gcal: { url: '', tag: '#family', lastSyncedAt: 0, lastCount: 0 },
           lastReadChatAt: 0,
           theme: 'light'
         };
@@ -4611,6 +4638,117 @@
         openModal('dayModal');
       }
 
+      function updateGcalUI() {
+        const g = state.gcal || { url: '', tag: '#family', lastSyncedAt: 0, lastCount: 0 };
+        document.getElementById('gcalUrlInput').value = g.url || '';
+        document.getElementById('gcalTagInput').value = g.tag || '#family';
+        document.getElementById('gcalDisconnectBtn').style.display = g.url ? 'inline-flex' : 'none';
+        const statusEl = document.getElementById('gcalStatusText');
+        if (g.url && g.lastSyncedAt) {
+          statusEl.textContent = `Synced ${g.lastCount} tagged event(s) • Last synced ${formatChatTime(g.lastSyncedAt)}`;
+        } else if (g.url) {
+          statusEl.textContent = 'Ready to sync tagged Google Calendar events.';
+        } else {
+          statusEl.textContent = 'Paste your Apps Script URL and tag to auto-import tagged Google Calendar events.';
+        }
+      }
+
+      async function syncGoogleCalendar(silent = false) {
+        const g = state.gcal || {};
+        const url = (g.url || '').trim();
+        const tag = (g.tag || '#family').trim();
+        if (!url) return;
+
+        const btn = document.getElementById('gcalSyncBtn');
+        const statusEl = document.getElementById('gcalStatusText');
+        if (!silent && btn) {
+          btn.disabled = true;
+          btn.textContent = 'Syncing...';
+        }
+        if (!silent && statusEl) {
+          statusEl.textContent = 'Fetching tagged events from Google Calendar...';
+        }
+
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const fetchUrl = `${url}${sep}tag=${encodeURIComponent(tag)}`;
+          const res = await fetch(fetchUrl);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || !Array.isArray(data.events)) throw new Error('Unexpected response format');
+
+          // Preserve user's non-Google events and any local notification settings on existing Google events
+          const prevNotifyById = {};
+          state.myEvents.forEach(ev => {
+            if (ev.fromGcal) {
+              prevNotifyById[ev.id] = { notifyBefore: ev.notifyBefore, notifyCustom: ev.notifyCustom };
+            }
+          });
+
+          const localOnly = state.myEvents.filter(ev => !ev.fromGcal);
+          const imported = data.events.map(item => {
+            const evId = 'gcal_' + item.id;
+            const prevN = prevNotifyById[evId] || {};
+            return {
+              id: evId,
+              title: item.title || '(No title)',
+              date: item.date,
+              allDay: Boolean(item.allDay),
+              noEndTime: Boolean(!item.allDay && !item.end),
+              start: item.start || '09:00',
+              end: item.end || '',
+              location: item.location || '',
+              desc: item.desc || '',
+              repeat: 'none',
+              color: state.me.color,
+              notifyBefore: prevN.notifyBefore || 'none',
+              notifyCustom: prevN.notifyCustom || null,
+              fromGcal: true
+            };
+          });
+
+          state.myEvents = [...localOnly, ...imported];
+          state.gcal = { url, tag, lastSyncedAt: Date.now(), lastCount: imported.length };
+          saveState();
+          publishMySchedule();
+          renderAll();
+          updateGcalUI();
+          if (!silent) showToast(`Synced ${imported.length} Google Calendar event(s)!`);
+        } catch (err) {
+          if (!silent) {
+            if (statusEl) statusEl.textContent = 'Could not sync. Double-check your Apps Script Web App URL and make sure access is set to "Anyone".';
+            showToast('Google Calendar sync failed');
+          }
+        } finally {
+          if (!silent && btn) {
+            btn.disabled = false;
+            btn.textContent = 'Sync Google';
+          }
+        }
+      }
+
+      document.getElementById('gcalSyncBtn').onclick = () => {
+        const url = document.getElementById('gcalUrlInput').value.trim();
+        const tag = document.getElementById('gcalTagInput').value.trim() || '#family';
+        if (!url || !url.startsWith('https://script.google.com/')) {
+          showToast('Please paste a valid Google Apps Script URL');
+          return;
+        }
+        state.gcal = { ...(state.gcal || {}), url, tag };
+        saveState();
+        syncGoogleCalendar(false);
+      };
+
+      document.getElementById('gcalDisconnectBtn').onclick = () => {
+        state.gcal = { url: '', tag: '#family', lastSyncedAt: 0, lastCount: 0 };
+        state.myEvents = state.myEvents.filter(ev => !ev.fromGcal);
+        saveState();
+        publishMySchedule();
+        renderAll();
+        updateGcalUI();
+        showToast('Disconnected Google Calendar sync');
+      };
+
       function openLinkModal() {
         document.getElementById('profileNameInput').value = state.me.name || '';
         document.getElementById('joinCodeInput').value = '';
@@ -4621,6 +4759,7 @@
           renderAll();
         });
         updateSyncUI();
+        updateGcalUI();
         openModal('linkModal');
       }
 
@@ -5028,6 +5167,13 @@
       renderAll();
       checkEventNotifications();
       setInterval(checkEventNotifications, 1000);
+
+      if (state.gcal && state.gcal.url) {
+        syncGoogleCalendar(true);
+      }
+      setInterval(() => {
+        if (state.gcal && state.gcal.url) syncGoogleCalendar(true);
+      }, 3 * 60 * 1000);
 
       if (state.linkCode) {
         connectSync(state.linkCode);
